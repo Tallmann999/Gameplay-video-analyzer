@@ -20,4 +20,10 @@ __pycache__/
 *.srt
 *.vtt
 *.bin
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+report.docx
+report.md
 .env
