@@ -68,6 +68,7 @@ def map_content(draw, spec: dict, bounds: tuple) -> None:
         if item["id"] in nodes:
             raise ValueError(f"Дублируется узел {item['id']}.")
         nodes[item["id"]] = (checked_box(item["bbox"], bounds), item)
+    edge_labels = []
     for edge in spec["edges"]:
         box1 = nodes[edge["from"]][0]
         box2 = nodes[edge["to"]][0]
@@ -79,8 +80,11 @@ def map_content(draw, spec: dict, bounds: tuple) -> None:
             label = f"{label} {edge['evidence']}".strip()
         x, y = ((a + b) / 2 for a, b in zip(start, finish))
         if label:
-            draw.text((x, y - 25), label, anchor="mt", fill="#405565", font=font(15), stroke_width=2,
-                      stroke_fill="#f6f9fa")
+            horizontally_aligned = abs(start[0] - finish[0]) >= abs(start[1] - finish[1])
+            if horizontally_aligned:
+                y = min(box1[1], box2[1]) - 22
+            x, y = edge.get("label_at", [x, y])
+            edge_labels.append((x, y, label))
     for box, item in nodes.values():
         draw.rounded_rectangle(box, radius=12, fill="#e4eef2", outline="#688391", width=2)
         center_x = (box[0] + box[2]) / 2
@@ -92,6 +96,9 @@ def map_content(draw, spec: dict, bounds: tuple) -> None:
         left, top, right, _ = draw.multiline_textbbox((0, 0), label, font=face, spacing=3)
         draw.multiline_text((center_x - (left + right) / 2, box[1] + 12 - top), label,
                             align="center", fill="#173648", font=face, spacing=3)
+    for x, y, label in edge_labels:
+        draw.text((x, y), label, anchor="mt", fill="#405565", font=font(15), stroke_width=3,
+                  stroke_fill="#f6f9fa")
 
 
 def hud_content(canvas, draw, spec: dict, bounds: tuple, base: Path) -> None:
@@ -117,8 +124,12 @@ def hud_content(canvas, draw, spec: dict, bounds: tuple, base: Path) -> None:
         box = (x0+x*(x1-x0), y0+y*(y1-y0), x0+(x+w)*(x1-x0), y0+(y+h)*(y1-y0))
         draw.rectangle(box, outline="#ffd44f", width=4)
         text = f"{item['label']} {item.get('evidence', '')}".strip()
-        tag_x = min(box[0] + 4, x1 - draw.textlength(text, font=font(17)) - 6)
-        draw.text((tag_x, box[1]+6), text, fill="white", font=font(17), stroke_width=2, stroke_fill="#182029")
+        face = font(17)
+        tag_width = draw.textlength(text, font=face) + 10
+        tag_x = max(x0, min(box[0], x1 - tag_width))
+        tag_y = box[1] - 25 if box[1] - 25 >= bounds[1] - 13 else box[3] + 1
+        draw.rectangle((tag_x, tag_y, tag_x + tag_width, tag_y + 24), fill="#263544")
+        draw.text((tag_x + 5, tag_y + 1), text, fill="white", font=face)
 
 
 def make_diagram(spec_path: Path, output: Path) -> None:
